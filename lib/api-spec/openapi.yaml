@@ -1,0 +1,1127 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Property Rental, Maintenance & Amenity Management Platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: users
+    description: User management
+  - name: properties
+    description: Property management
+  - name: maintenance
+    description: Maintenance request operations
+  - name: amenities
+    description: Amenity management
+  - name: bookings
+    description: Amenity booking operations
+  - name: dashboard
+    description: Dashboard statistics and activity
+  - name: analytics
+    description: Admin analytics and reporting
+  - name: payments
+    description: Rental payment operations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # --- Auth ---
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  # --- Users ---
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users (owner only)
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get a user by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+
+  # --- Properties ---
+  /properties:
+    get:
+      operationId: listProperties
+      tags: [properties]
+      summary: List all properties
+      responses:
+        "200":
+          description: List of properties
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Property"
+    post:
+      operationId: createProperty
+      tags: [properties]
+      summary: Create a property (owner only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PropertyInput"
+      responses:
+        "201":
+          description: Property created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+
+  /properties/{id}:
+    get:
+      operationId: getProperty
+      tags: [properties]
+      summary: Get a property by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Property found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+        "404":
+          description: Not found
+
+  # --- Maintenance ---
+  /maintenance:
+    get:
+      operationId: listMaintenanceRequests
+      tags: [maintenance]
+      summary: List maintenance requests (tenant sees own, owner sees all)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, in_progress, completed]
+        - name: propertyId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of maintenance requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MaintenanceRequest"
+    post:
+      operationId: createMaintenanceRequest
+      tags: [maintenance]
+      summary: Submit a maintenance request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaintenanceRequestInput"
+      responses:
+        "201":
+          description: Request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceRequest"
+
+  /maintenance/stats:
+    get:
+      operationId: getMaintenanceStats
+      tags: [maintenance]
+      summary: Get maintenance request statistics
+      responses:
+        "200":
+          description: Maintenance statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceStats"
+
+  /maintenance/{id}:
+    get:
+      operationId: getMaintenanceRequest
+      tags: [maintenance]
+      summary: Get a maintenance request by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Request found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceRequest"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateMaintenanceRequest
+      tags: [maintenance]
+      summary: Update maintenance request status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaintenanceRequestUpdate"
+      responses:
+        "200":
+          description: Request updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceRequest"
+        "404":
+          description: Not found
+
+  # --- Amenities ---
+  /amenities:
+    get:
+      operationId: listAmenities
+      tags: [amenities]
+      summary: List all amenities
+      parameters:
+        - name: propertyId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of amenities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Amenity"
+    post:
+      operationId: createAmenity
+      tags: [amenities]
+      summary: Create an amenity (owner only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AmenityInput"
+      responses:
+        "201":
+          description: Amenity created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Amenity"
+
+  /amenities/{id}:
+    get:
+      operationId: getAmenity
+      tags: [amenities]
+      summary: Get an amenity by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Amenity found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Amenity"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateAmenity
+      tags: [amenities]
+      summary: Update an amenity (owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AmenityUpdate"
+      responses:
+        "200":
+          description: Amenity updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Amenity"
+        "404":
+          description: Not found
+
+  /amenities/availability:
+    get:
+      operationId: getAmenityAvailability
+      tags: [amenities]
+      summary: Get booked time slots for an amenity on a given date
+      parameters:
+        - name: amenityId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Booked slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookedSlot"
+
+  # --- Bookings ---
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List bookings (tenant sees own, owner sees all)
+      parameters:
+        - name: amenityId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, confirmed, cancelled]
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create an amenity booking (checks for conflicts)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "409":
+          description: Time slot conflict
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get a booking by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBooking
+      tags: [bookings]
+      summary: Update or cancel a booking, or record check-in/check-out
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingUpdate"
+      responses:
+        "200":
+          description: Booking updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Not found
+
+  # --- Dashboard ---
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/activity:
+    get:
+      operationId: getDashboardActivity
+      tags: [dashboard]
+      summary: Get recent activity feed
+      responses:
+        "200":
+          description: Recent activity items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/amenity-usage:
+    get:
+      operationId: getDashboardAmenityUsage
+      tags: [dashboard]
+      summary: Get per-amenity booking usage statistics
+      responses:
+        "200":
+          description: Amenity usage statistics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AmenityUsageStat"
+
+  # --- Analytics ---
+  /analytics/overview:
+    get:
+      operationId: getAnalyticsOverview
+      tags: [analytics]
+      summary: Get comprehensive analytics data (owner only)
+      responses:
+        "200":
+          description: Analytics overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsOverview"
+
+  # --- Payments ---
+  /payments/plans:
+    get:
+      operationId: listPaymentPlans
+      tags: [payments]
+      summary: List available rent payment plans from Stripe
+      responses:
+        "200":
+          description: Payment plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentPlan"
+
+  /payments/checkout:
+    post:
+      operationId: createCheckoutSession
+      tags: [payments]
+      summary: Create a Stripe Checkout session for rent payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutInput"
+      responses:
+        "200":
+          description: Checkout session URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutSession"
+
+  /payments/portal:
+    post:
+      operationId: createPortalSession
+      tags: [payments]
+      summary: Create a Stripe Customer Portal session
+      responses:
+        "200":
+          description: Portal session URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalSession"
+
+  /payments/status:
+    get:
+      operationId: getPaymentStatus
+      tags: [payments]
+      summary: Get current subscription/payment status for the tenant
+      responses:
+        "200":
+          description: Payment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentStatus"
+
+  /payments/history:
+    get:
+      operationId: getPaymentHistory
+      tags: [payments]
+      summary: Get payment history (tenant sees own, owner sees all)
+      responses:
+        "200":
+          description: Payment history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentHistory"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    # --- Auth ---
+    RegisterInput:
+      type: object
+      required: [name, email, password, role]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum: [tenant, owner]
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    # --- User ---
+    User:
+      type: object
+      required: [id, name, email, role, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [tenant, owner]
+        propertyId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    # --- Property ---
+    Property:
+      type: object
+      required: [id, name, address, ownerId, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        address:
+          type: string
+        ownerId:
+          type: integer
+        createdAt:
+          type: string
+
+    PropertyInput:
+      type: object
+      required: [name, address]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        address:
+          type: string
+          minLength: 1
+
+    # --- Maintenance ---
+    MaintenanceRequest:
+      type: object
+      required: [id, propertyId, userId, issue, status, priority, createdAt]
+      properties:
+        id:
+          type: integer
+        propertyId:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: ["string", "null"]
+        issue:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, in_progress, completed]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        photoUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        resolvedAt:
+          type: ["string", "null"]
+
+    MaintenanceRequestInput:
+      type: object
+      required: [issue, priority]
+      properties:
+        issue:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        priority:
+          type: string
+          enum: [low, medium, high]
+        photoUrl:
+          type: string
+        propertyId:
+          type: integer
+
+    MaintenanceRequestUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, in_progress, completed]
+        priority:
+          type: string
+          enum: [low, medium, high]
+
+    MaintenanceStats:
+      type: object
+      required: [total, pending, inProgress, completed, avgResolutionHours]
+      properties:
+        total:
+          type: integer
+        pending:
+          type: integer
+        inProgress:
+          type: integer
+        completed:
+          type: integer
+        avgResolutionHours:
+          type: ["number", "null"]
+
+    # --- Amenity ---
+    Amenity:
+      type: object
+      required: [id, name, propertyId, openTime, closeTime, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        propertyId:
+          type: integer
+        openTime:
+          type: string
+        closeTime:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    AmenityInput:
+      type: object
+      required: [name, propertyId, openTime, closeTime]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        propertyId:
+          type: integer
+        openTime:
+          type: string
+        closeTime:
+          type: string
+        isActive:
+          type: boolean
+
+    AmenityUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        openTime:
+          type: string
+        closeTime:
+          type: string
+        isActive:
+          type: boolean
+
+    BookedSlot:
+      type: object
+      required: [startTime, endTime, status]
+      properties:
+        startTime:
+          type: string
+        endTime:
+          type: string
+        status:
+          type: string
+
+    # --- Booking ---
+    Booking:
+      type: object
+      required: [id, amenityId, userId, startTime, endTime, status, createdAt]
+      properties:
+        id:
+          type: integer
+        amenityId:
+          type: integer
+        amenityName:
+          type: ["string", "null"]
+        userId:
+          type: integer
+        userName:
+          type: ["string", "null"]
+        startTime:
+          type: string
+        endTime:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled]
+        checkedInAt:
+          type: ["string", "null"]
+        checkedOutAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    BookingInput:
+      type: object
+      required: [amenityId, startTime, endTime]
+      properties:
+        amenityId:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+
+    BookingUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled]
+        checkedInAt:
+          type: string
+        checkedOutAt:
+          type: string
+
+    # --- Dashboard ---
+    DashboardStats:
+      type: object
+      required: [totalRequests, pendingRequests, inProgressRequests, completedRequests, totalBookings, upcomingBookings, totalAmenities, activeAmenities, totalProperties]
+      properties:
+        totalRequests:
+          type: integer
+        pendingRequests:
+          type: integer
+        inProgressRequests:
+          type: integer
+        completedRequests:
+          type: integer
+        totalBookings:
+          type: integer
+        upcomingBookings:
+          type: integer
+        totalAmenities:
+          type: integer
+        activeAmenities:
+          type: integer
+        totalProperties:
+          type: integer
+
+    ActivityItem:
+      type: object
+      required: [id, type, title, description, status, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [maintenance, booking]
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+
+    AmenityUsageStat:
+      type: object
+      required: [amenityId, amenityName, totalBookings, confirmedBookings, cancelledBookings, checkedInCount]
+      properties:
+        amenityId:
+          type: integer
+        amenityName:
+          type: string
+        isActive:
+          type: boolean
+        totalBookings:
+          type: integer
+        confirmedBookings:
+          type: integer
+        cancelledBookings:
+          type: integer
+        checkedInCount:
+          type: integer
+
+    # --- Analytics ---
+    AnalyticsOverview:
+      type: object
+      required: [maintenanceByStatus, maintenanceByPriority, bookingsByAmenity, monthlyBookings, monthlyMaintenance, tenantActivity]
+      properties:
+        maintenanceByStatus:
+          type: array
+          items:
+            type: object
+            required: [status, count]
+            properties:
+              status:
+                type: string
+              count:
+                type: integer
+        maintenanceByPriority:
+          type: array
+          items:
+            type: object
+            required: [priority, count]
+            properties:
+              priority:
+                type: string
+              count:
+                type: integer
+        bookingsByAmenity:
+          type: array
+          items:
+            type: object
+            required: [amenityName, count]
+            properties:
+              amenityName:
+                type: string
+              count:
+                type: integer
+        monthlyBookings:
+          type: array
+          items:
+            type: object
+            required: [month, count]
+            properties:
+              month:
+                type: string
+              count:
+                type: integer
+        monthlyMaintenance:
+          type: array
+          items:
+            type: object
+            required: [month, count]
+            properties:
+              month:
+                type: string
+              count:
+                type: integer
+        tenantActivity:
+          type: array
+          items:
+            type: object
+            required: [tenantId, tenantName, bookings, requests]
+            properties:
+              tenantId:
+                type: integer
+              tenantName:
+                type: string
+              bookings:
+                type: integer
+              requests:
+                type: integer
+
+    # --- Payments ---
+    PaymentPlan:
+      type: object
+      required: [id, priceId, name, amount, currency, interval]
+      properties:
+        id:
+          type: string
+        priceId:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        amount:
+          type: integer
+        currency:
+          type: string
+        interval:
+          type: string
+
+    CheckoutInput:
+      type: object
+      required: [priceId]
+      properties:
+        priceId:
+          type: string
+
+    CheckoutSession:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+
+    PortalSession:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+
+    PaymentStatus:
+      type: object
+      required: [hasActiveSubscription]
+      properties:
+        hasActiveSubscription:
+          type: boolean
+        subscriptionId:
+          type: ["string", "null"]
+        status:
+          type: ["string", "null"]
+        currentPeriodEnd:
+          type: ["string", "null"]
+        planName:
+          type: ["string", "null"]
+        amount:
+          type: ["integer", "null"]
+        currency:
+          type: ["string", "null"]
+
+    PaymentHistoryItem:
+      type: object
+      required: [id, amount, currency, status, createdAt]
+      properties:
+        id:
+          type: string
+        tenantId:
+          type: ["integer", "null"]
+        tenantName:
+          type: ["string", "null"]
+        amount:
+          type: integer
+        currency:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+
+    PaymentHistory:
+      type: object
+      required: [payments]
+      properties:
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentHistoryItem"
